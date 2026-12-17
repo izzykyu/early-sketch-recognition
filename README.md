@@ -47,6 +47,7 @@ Evaluation uses 12 completion levels from 10% through 100%, with top-1, top-3, p
 - `early_sketch_recognition.ipynb`: Main notebook (seed 0) containing data download, preprocessing, rendering, model training, evaluation, visualizations, and a demo.
 - `early_sketch_recognition_3_seeds.ipynb`: The same pipeline run with three random seeds (0, 1, and 2) as a robustness check. The saved notebook keeps its printed output, including the per-seed test accuracies and the mean ± standard deviation table.
 - `results/`: Outputs of the main seed-0 run (plots, CSV metrics, JSON results, demo drawings, and trained checkpoints).
+- `app/`: Prototype interactive web app (Flask) used in the presentation video. Includes the seed-0 checkpoints and its own README.
 
 The output files of the three-seed run (plots, JSON, checkpoints) are not included in this repository; the three-seed results are reported below and in the saved output of its notebook. Both notebooks write to a folder named `results/` by default, so running one will overwrite the other's output.
 
@@ -62,7 +63,7 @@ The notebook downloads the Quick, Draw! data, trains both models (about 13 minut
 
 The supplied `results/` directory contains the completed seed-0 experiment outputs, so the notebook does not need to be rerun just to inspect the reported metrics.
 
-For a quick test, set `N_PER_CLASS = 300` and `EPOCHS = 1` in the first code cell. The main experiment settings, including categories, dataset size, epochs, and random seed(s), can also be adjusted there.
+For a quick test, set `N_PER_CLASS = 300` and `EPOCHS = 1` in the first code cell. The main experiment settings, including categories, dataset size, epochs, and random seeds, can also be adjusted there.
 
 The notebook can also run locally on a laptop using Apple's MPS GPU or the CPU, although training may take longer.
 
@@ -103,4 +104,45 @@ Notes:
 
 ## Demo
 
-The **End-to-end demo** cell in the main notebook displays held-out test drawings at 25%, 50%, 75%, and 100%
+The **End-to-end demo** cell in the main notebook displays held-out test drawings at 25%, 50%, 75%, and 100% completion and shows predictions and confidence scores from both models.
+
+## Interactive App (Prototype)
+
+The `app/` folder contains a small Flask web app for trying both trained models on new drawings. You draw on a canvas, use a slider to choose a completion level (10% to 100%) that reveals the first part of your strokes in drawing order, and click **Compare models** to see each model's top three predictions with confidence scores. It uses the same pen-path-length truncation and 128x128 rendering as the notebook, and loads the seed-0 checkpoints without retraining.
+
+To run it:
+
+```bash
+cd app
+python -m venv .venv
+source .venv/bin/activate        # macOS/Linux; on Windows use .venv\Scripts\activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Then open http://127.0.0.1:7860. This is a demonstration prototype, not part of the experimental results. The classifier always predicts one of the ten trained categories, so unrelated drawings still receive one of those labels.
+
+## Results Files
+
+The `results/` folder (main seed-0 run) contains:
+
+- `accuracy_vs_completion.png`: Top-1 and top-3 accuracy across completion levels.
+- `per_class_accuracy.png`: Per-class accuracy at selected completion levels.
+- `confusion_25.png`: Baseline and prefix-trained confusion matrices at 25%.
+- `training_curves.png`: Training loss and validation accuracy.
+- `accuracy_by_completion.csv` and `results.json`: Numerical results.
+
+## Reproducibility and Limitations
+
+The dataset split is performed by drawing ID before prefix generation to avoid leakage between complete and partial versions of the same drawing.
+
+The main experiment uses one random seed (seed 0). The additional three-seed experiment checks whether the main trends hold across random initializations.
+
+The dataset consists of the first 5,000 recognized drawings encountered in each category's source file, rather than a random sample from the entire category. Therefore, the results may be affected by the order of examples in the original files.
+
+The project uses one model architecture, so results may differ with other architectures. Only recognized Quick, Draw! examples are included, and the experiment covers ten categories rather than the full dataset.
+
+## Data and Credits
+
+- The Quick, Draw! Dataset, Google, CC BY 4.0: https://github.com/googlecreativelab/quickdraw-dataset
+- MobileNetV2: Sandler et al., 2018 (torchvision implementation and ImageNet weights).
